@@ -1,0 +1,14 @@
+<resources>
+    <!-- App name and accessibility description -->
+    <string name="app_name">Auto Clicker</string>
+    <string name="accessibility_service_description">
+        Auto clicker service to simulate clicks on screen
+    </string>
+
+    <!-- Time unit options for Spinner -->
+    <string-array name="time_units">
+        <item>Milliseconds</item>
+        <item>Seconds</item>
+        <item>Minutes</item>
+    </string-array>
+</resources>

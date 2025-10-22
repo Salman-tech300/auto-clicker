@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/connectorContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:clickable="false"
+    android:focusable="false">
+
+    <!-- Connector line (we resize + rotate this dynamically) -->
+    <View
+        android:id="@+id/connectorLine"
+        android:layout_width="6dp"
+        android:layout_height="100dp"
+        android:layout_gravity="top|start"
+        android:background="#00FF00"
+        android:alpha="0.9"
+        android:rotation="0"
+        android:visibility="visible" />
+
+    <!-- Arrow icon (moves & rotates dynamically in code) -->
+    <ImageView
+        android:id="@+id/arrowIcon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|start"
+        android:src="@drawable/double_arrow"
+        android:alpha="0.9"
+        android:rotation="0"
+        android:visibility="visible" />
+
+</FrameLayout>

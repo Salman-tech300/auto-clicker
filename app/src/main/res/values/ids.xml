@@ -1,0 +1,4 @@
+<resources>
+    <item name="overlay_tag_id" type="id" />
+    <item name="click_icon_unique_id" type="id" />
+</resources>
