@@ -345,7 +345,7 @@
                     bottomView.findViewById(R.id.bottomButton)
                 )
 
-                // 2️⃣ Connector params ko MATCH_PARENT karo (fixed: line show karne ke liye, blocking fix with flags)
+                // 2️⃣ Connector params with WRAP_CONTENT initially
                 val connectorParams = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.WRAP_CONTENT,
@@ -354,12 +354,12 @@
                     else
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or // Fixed: touches pass through karne ke liye
+                            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT
                 )
-                connectorView?.setBackgroundColor(Color.LTGRAY)
-                // Pehle connector add karo
+
+                // Pehle connector add karo (bottom layer)
                 connectorView!!.safeAdd(connectorParams)
                 connectorView!!.post {
                     overlayStack2.addLast(OverlayEntry.Swipe(topView, bottomView, connectorView!!))
@@ -373,17 +373,14 @@
                 windowManager.addView(topView, topParams)
                 windowManager.addView(bottomView, bottomParams)
 
-                windowManager.removeViewImmediate(overlayView1)
-                windowManager.addView(overlayView1, overlayView1.layoutParams)
-
                 // Sync params
-                topView.layoutParams = topView.layoutParams as WindowManager.LayoutParams
-                bottomView.layoutParams = bottomView.layoutParams as WindowManager.LayoutParams
+                topView.layoutParams = (topView.layoutParams as WindowManager.LayoutParams)
+                bottomView.layoutParams = (bottomView.layoutParams as WindowManager.LayoutParams)
 
-                // Fixed: updateConnectorBounds hata diya kyunki MATCH_PARENT ke saath not needed. Bas initial invalidate karo
-                connectorView!!.post { connectorView!!.invalidate() } // Fixed: initial draw trigger
+                // 4️⃣ Update connector bounds initially
+                updateConnectorBounds()
 
-                // 5️⃣ Make both buttons draggable, aur move par connector redraw (fixed: real-time line update)
+                // 5️⃣ Make both buttons draggable, aur drag end par connector update
                 makeDraggableWithClick(topView.findViewById(R.id.topButton), topParams, topView)
                 makeDraggableWithClick(bottomView.findViewById(R.id.bottomButton), bottomParams, bottomView)
 
@@ -422,6 +419,41 @@
             val loc = IntArray(2)
             getLocationOnScreen(loc)
             return Pair(loc[0] + width / 2f, loc[1] + height / 2f)
+        }
+        private fun updateConnectorBounds() {
+            if (connectorView == null) return
+
+            // Get screen positions of top and bottom views
+            val topLoc = IntArray(2)
+            val bottomLoc = IntArray(2)
+            topView.getLocationOnScreen(topLoc)
+            bottomView.getLocationOnScreen(bottomLoc)
+
+            // Calculate min bounding box (left, top, right, bottom)
+            val left = minOf(topLoc[0], bottomLoc[0])
+            val top = minOf(topLoc[1], bottomLoc[1])
+            val right = maxOf(topLoc[0] + topView.width, bottomLoc[0] + bottomView.width)
+            val bottom = maxOf(topLoc[1] + topView.height, bottomLoc[1] + bottomView.height)
+
+            // Add padding for line visibility (adjust as needed)
+            val padding = 30 // pixels, line aur arrow ke liye
+            val width = right - left + padding * 2
+            val height = bottom - top + padding * 2
+
+            // Update connector params
+            val params = connectorView!!.layoutParams as WindowManager.LayoutParams
+            params.width = width
+            params.height = height
+            params.x = left - padding
+            params.y = top - padding
+
+            try {
+                windowManager.updateViewLayout(connectorView!!, params)
+                connectorView!!.invalidate() // Redraw line
+                Log.d("ConnectorUpdate", "Updated bounds: x=${params.x}, y=${params.y}, w=$width, h=$height")
+            } catch (e: Exception) {
+                Log.e("ConnectorUpdate", "Failed to update connector: ${e.message}")
+            }
         }
         private fun startSequentialExecution() {
             val prefs = getSharedPreferences("auto_clicker_prefs", Context.MODE_PRIVATE)
@@ -678,8 +710,6 @@
                                 params.x = initX + dx
                                 params.y = initY + dy
                                 windowManager.updateViewLayout(attachedView, params)
-                                // Fixed: Redraw connector line on move
-                                connectorView?.invalidate()
                             }
                             return true
                         }
@@ -690,8 +720,10 @@
                                 v?.performClick()
                                 return false
                             }
-                            // Fixed: Final redraw after drag end
-                            connectorView?.invalidate()
+                            // Update connector bounds after drag (for top/bottom views)
+                            if (attachedView == topView || attachedView == bottomView) {
+                                updateConnectorBounds()
+                            }
                             return true
                         }
 
