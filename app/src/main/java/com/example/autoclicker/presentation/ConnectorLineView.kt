@@ -1,19 +1,27 @@
 package com.example.autoclicker.presentation
 
+
 import android.content.Context
-import android.graphics.*
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.util.Log
+import android.view.MotionEvent
 import android.view.View
-import kotlin.math.*
+import kotlin.math.atan2
+import kotlin.math.max
+import kotlin.math.sqrt
 
 class ConnectorLineView(
     context: Context,
     private val viewA: View,
     private val viewB: View
-) : View(context)
-{
+) : View(context) {
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.DKGRAY
+        color = Color.DKGRAY // Fixed: Color.RED kar sakte ho testing ke liye to check visibility
         strokeWidth = 22f
         strokeCap = Paint.Cap.ROUND
         style = Paint.Style.STROKE
@@ -31,15 +39,27 @@ class ConnectorLineView(
 
     init {
         setWillNotDraw(false)
+        isClickable = false // Fixed: No clicks
+        isFocusable = false // Fixed: No focus
+        visibility = View.VISIBLE // Fixed: Ensure visible
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         try {
+            if (!isShown) {
+                Log.w("ConnectorDraw", "View not shown, skipping draw")
+                return
+            }
+
             // Get positions on screen
             viewA.getLocationOnScreen(locA)
             viewB.getLocationOnScreen(locB)
             getLocationOnScreen(selfOffset)
+
+            Log.d("ConnectorDraw", "ViewA: x=${locA[0]}, y=${locA[1]}, w=${viewA.width}, h=${viewA.height}")
+            Log.d("ConnectorDraw", "ViewB: x=${locB[0]}, y=${locB[1]}, w=${viewB.width}, h=${viewB.height}")
+            Log.d("ConnectorDraw", "Self offset: x=${selfOffset[0]}, y=${selfOffset[1]}, w=$width, h=$height")
 
             // Translate to local coordinates (inside this overlay)
             val aRect = RectF(
@@ -62,11 +82,16 @@ class ConnectorLineView(
             val bx = bRect.centerX()
             val by = bRect.centerY()
 
+            Log.d("ConnectorDraw", "Centers: A=($ax, $ay), B=($bx, $by)")
+
             // Vector between centers
             val dx = bx - ax
             val dy = by - ay
             val dist = sqrt(dx * dx + dy * dy)
-            if (dist < 1f) return
+            if (dist < 1f) {
+                Log.w("ConnectorDraw", "Distance too small ($dist), skipping draw")
+                return
+            }
 
             // Normalized direction
             val nx = dx / dist
@@ -81,6 +106,8 @@ class ConnectorLineView(
             val endX = bx - nx * radiusB
             val endY = by - ny * radiusB
 
+            Log.d("ConnectorDraw", "Adjusted line: start=($startX, $startY), end=($endX, $endY)")
+
             // Draw line
             canvas.drawLine(startX, startY, endX, endY, linePaint)
 
@@ -89,8 +116,9 @@ class ConnectorLineView(
             val midY = (startY + endY) / 2f
             drawArrow(canvas, midX, midY, atan2(dy, dx))
 
-            postInvalidateOnAnimation()
+            Log.d("ConnectorDraw", "Line and arrow drawn successfully")
         } catch (e: Exception) {
+            Log.e("ConnectorDraw", "Drawing failed: ${e.message}")
             e.printStackTrace()
         }
     }
@@ -110,8 +138,11 @@ class ConnectorLineView(
         canvas.drawPath(arrowPath, arrowPaint)
         canvas.restore()
     }
-}
 
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        return false // Fixed: Touches pass through karne ke liye, clicking block na ho
+    }
+}
 
 
 
